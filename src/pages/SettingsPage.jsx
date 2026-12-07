@@ -5,23 +5,33 @@ import Button from "../components/common/Button";
 import Loader from "../components/common/Loader";
 import ErrorMessage from "../components/common/ErrorMessage";
 
-const FALLBACK_CURRENCIES = ["USD", "EUR", "INR", "GBP"];
-
 const normalizeCurrencies = (data) => {
-    if (!Array.isArray(data) || data.length === 0) return FALLBACK_CURRENCIES;
+    if (!Array.isArray(data)) return [];
 
     return data
-        .map((item) =>
-            typeof item === "string"
-                ? item
-                : item.code || item.currencyCode || item.currency || item.name
-        )
+        .map((item) => {
+            if (!item || typeof item !== "object") return null;
+
+            const currencyId = item.currencyId ?? item.id;
+            const currencyCode =
+                item.currencyCode || item.code || item.currency || item.name;
+
+            if (currencyId === undefined || currencyId === null || !currencyCode) {
+                return null;
+            }
+
+            return {
+                currencyId: Number(currencyId),
+                currencyCode,
+                symbol: item.symbol || "",
+            };
+        })
         .filter(Boolean);
 };
 
 const SettingsPage = () => {
-    const [currencies, setCurrencies] = useState(FALLBACK_CURRENCIES);
-    const [selectedCurrency, setSelectedCurrency] = useState("USD");
+    const [currencies, setCurrencies] = useState([]);
+    const [selectedCurrencyId, setSelectedCurrencyId] = useState("");
     const [loadingCurrencies, setLoadingCurrencies] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -32,17 +42,28 @@ const SettingsPage = () => {
 
         const fetchCurrencies = async () => {
             setLoadingCurrencies(true);
+            setError("");
             try {
                 const data = await getAvailableCurrencies();
                 if (!active) return;
 
                 const normalized = normalizeCurrencies(data);
                 setCurrencies(normalized);
-                setSelectedCurrency((prev) =>
-                    normalized.includes(prev) ? prev : normalized[0]
-                );
-            } catch {
-                // Keep fallback list if endpoint is unavailable
+
+                if (normalized.length > 0) {
+                    setSelectedCurrencyId(String(normalized[0].currencyId));
+                } else {
+                    setError(
+                        "Currencies returned by the server are missing currencyId."
+                    );
+                }
+            } catch (err) {
+                if (active) {
+                    setError(
+                        err.response?.data?.message ||
+                            "Failed to load available currencies."
+                    );
+                }
             } finally {
                 if (active) setLoadingCurrencies(false);
             }
@@ -56,15 +77,29 @@ const SettingsPage = () => {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
-        setSaving(true);
         setError("");
         setSuccess("");
 
+        const parsedId = Number(selectedCurrencyId);
+        if (!selectedCurrencyId || !Number.isFinite(parsedId)) {
+            setError("Please select a valid currency.");
+            return;
+        }
+
+        setSaving(true);
         try {
-            await setCurrencyPreference({
-                currency: selectedCurrency,
+            const updated = await setCurrencyPreference({
+                currencyId: parsedId,
             });
-            setSuccess(`Preferred currency updated to ${selectedCurrency}.`);
+
+            const matched = currencies.find((c) => c.currencyId === parsedId);
+            const code = updated?.currencyCode || matched?.currencyCode || "";
+            const symbol = updated?.symbol ?? matched?.symbol ?? "";
+            const label = code
+                ? `${code}${symbol ? ` (${symbol})` : ""}`
+                : `#${parsedId}`;
+
+            setSuccess(`Preferred currency updated to ${label}.`);
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -106,21 +141,28 @@ const SettingsPage = () => {
                             <select
                                 id="preferred-currency"
                                 className="form-input"
-                                value={selectedCurrency}
+                                value={selectedCurrencyId}
+                                disabled={currencies.length === 0}
                                 onChange={(e) => {
-                                    setSelectedCurrency(e.target.value);
+                                    setSelectedCurrencyId(e.target.value);
                                     setSuccess("");
                                 }}
                             >
-                                {currencies.map((code) => (
-                                    <option key={code} value={code}>
-                                        {code}
+                                {currencies.map((cur) => (
+                                    <option key={cur.currencyId} value={cur.currencyId}>
+                                        {cur.symbol
+                                            ? `${cur.currencyCode} (${cur.symbol})`
+                                            : cur.currencyCode}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
-                        <Button type="submit" loading={saving}>
+                        <Button
+                            type="submit"
+                            loading={saving}
+                            disabled={currencies.length === 0}
+                        >
                             Save Preference
                         </Button>
                     </form>
