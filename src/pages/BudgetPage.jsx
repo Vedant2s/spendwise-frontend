@@ -31,15 +31,25 @@ const BudgetPage = () => {
                         <div className="item-card-list">
                             {budgets.map((budget, index) => (
                                 <div
-                                    key={budget.id ?? index}
+                                    key={budget.id ?? budget.budgetId ?? index}
                                     className="item-card-row"
                                 >
                                     <div>
                                         <div className="item-card-title">
-                                            {budget.name || budget.category || "Budget"}
+                                            {budget.name ||
+                                                budget.categoryName ||
+                                                budget.category ||
+                                                "Budget"}
                                         </div>
                                         <div className="item-card-meta">
-                                            {[budget.category, budget.period]
+                                            {[
+                                                budget.accountName ||
+                                                    (budget.accountId && `Account #${budget.accountId}`),
+                                                budget.categoryName ||
+                                                    budget.category ||
+                                                    (budget.categoryId && `Category #${budget.categoryId}`),
+                                                budget.period,
+                                            ]
                                                 .filter(Boolean)
                                                 .join(" • ")}
                                         </div>
@@ -47,7 +57,10 @@ const BudgetPage = () => {
 
                                     <strong>
                                         {formatCurrency(
-                                            budget.amount ?? budget.limitAmount ?? 0,
+                                            budget.maxAllotedBudget ??
+                                                budget.amount ??
+                                                budget.limitAmount ??
+                                                0,
                                             budget.currency || "USD"
                                         )}
                                     </strong>
