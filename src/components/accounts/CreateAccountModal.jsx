@@ -172,8 +172,9 @@
 // };
 
 // export default CreateAccountModal;
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createAccount } from "../../api/accountApi";
+import { getAvailableCurrencies } from "../../api/currencyApi";
 import Modal from "../common/Modal";
 import Input from "../common/Input";
 import Button from "../common/Button";
@@ -184,12 +185,43 @@ const INITIAL_FORM_DATA = {
   type: "CASH",
   accountNumber: "",
   initialBalance: "",
+  currencyId: "",
 };
 
 const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [currencies, setCurrencies] = useState([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let active = true;
+    const loadCurrencies = async () => {
+      try {
+        const data = await getAvailableCurrencies();
+        if (!active) return;
+        const list = Array.isArray(data) ? data : [];
+        setCurrencies(list);
+        setFormData((prev) => ({
+          ...prev,
+          currencyId:
+            prev.currencyId ||
+            String(list[0]?.currencyId ?? list[0]?.id ?? ""),
+        }));
+      } catch {
+        if (active) {
+          setError("Failed to load currencies.");
+        }
+      }
+    };
+
+    loadCurrencies();
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -208,6 +240,7 @@ const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
         accountNumber: formData.accountNumber.trim(),
         initialBalance:
           formData.initialBalance === "" ? 0 : Number(formData.initialBalance),
+        currencyId: Number(formData.currencyId),
       });
 
       setFormData(INITIAL_FORM_DATA);
@@ -277,6 +310,31 @@ const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
           onChange={handleChange}
           required
         />
+
+        <div className="form-field">
+          <label htmlFor="account-currency" className="form-label">
+            Currency
+          </label>
+          <select
+            id="account-currency"
+            name="currencyId"
+            className="form-input"
+            value={formData.currencyId}
+            onChange={handleChange}
+            required
+          >
+            <option value="">Select currency</option>
+            {currencies.map((currency) => {
+              const id = currency.currencyId ?? currency.id;
+              return (
+                <option key={id} value={id}>
+                  {currency.currencyCode ?? currency.code}
+                  {currency.symbol ? ` (${currency.symbol})` : ""}
+                </option>
+              );
+            })}
+          </select>
+        </div>
 
         <div className="modal-actions">
           <Button type="button" variant="secondary" onClick={onClose}>

@@ -5,9 +5,12 @@ import RegisterPage from "../pages/RegisterPage";
 import DashboardPage from "../pages/DashboardPage";
 import AccountsPage from "../pages/AccountsPage";
 import AccountDetailsPage from "../pages/AccountDetailsPage";
+import TransactionsPage from "../pages/TransactionsPage";
 import BudgetPage from "../pages/BudgetPage";
 import GoalsPage from "../pages/GoalsPage";
 import SettingsPage from "../pages/SettingsPage";
+import CategoriesPage from "../pages/CategoriesPage";
+import SubCategoryBudgetsPage from "../pages/SubCategoryBudgetsPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
 import ProtectedRoute from "./ProtectedRoute";
@@ -31,8 +34,14 @@ const AppRoutes = () => {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/accounts" element={<AccountsPage />} />
                 <Route path="/accounts/:accountId" element={<AccountDetailsPage />} />
+                <Route path="/transactions" element={<TransactionsPage />} />
                 <Route path="/budgets" element={<BudgetPage />} />
                 <Route path="/goals" element={<GoalsPage />} />
+                <Route path="/categories" element={<CategoriesPage />} />
+                <Route
+                    path="/sub-category-budgets"
+                    element={<SubCategoryBudgetsPage />}
+                />
                 <Route path="/settings" element={<SettingsPage />} />
             </Route>
 

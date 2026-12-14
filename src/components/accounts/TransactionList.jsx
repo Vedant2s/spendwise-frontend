@@ -1,4 +1,5 @@
 import Loader from "../common/Loader";
+import Button from "../common/Button";
 import { formatCurrency } from "../../utils/currency";
 import { formatDate } from "../../utils/date";
 
@@ -6,6 +7,10 @@ const TransactionList = ({
     transactions,
     loading,
     fallbackCurrency = "USD",
+    title = "Recent Transactions",
+    onEdit,
+    onDelete,
+    deletingId,
 }) => {
     const list = Array.isArray(transactions)
         ? transactions
@@ -13,7 +18,7 @@ const TransactionList = ({
 
     return (
         <div className="card">
-            <div className="card-title">Recent Transactions</div>
+            <div className="card-title">{title}</div>
 
             {loading ? (
                 <Loader text="Loading transactions..." />
@@ -33,13 +38,22 @@ const TransactionList = ({
                             "Transaction";
                         const category = tx.category || tx.categoryName || "";
                         const date = formatDate(
-                            tx.date ?? tx.transactionDate ?? tx.createdAt
+                            tx.timestamp ??
+                                tx.date ??
+                                tx.transactionDate ??
+                                tx.createdAt
                         );
                         const currency =
-                            tx.currency || tx.currencyCode || fallbackCurrency;
+                            tx.currency ||
+                            tx.currencyCode ||
+                            tx.currCode ||
+                            fallbackCurrency;
                         const rawAmount = Number(tx.amount ?? 0);
+                        const transactionType =
+                            tx.transactionType ?? tx.type ?? "";
                         const isIncome =
-                            tx.type?.toUpperCase() === "INCOME" || rawAmount > 0;
+                            transactionType.toUpperCase() === "INCOME" ||
+                            transactionType.toUpperCase() === "CREDIT";
                         const displayAmount = Math.abs(rawAmount);
 
                         return (
@@ -55,14 +69,53 @@ const TransactionList = ({
                                     </span>
                                 </div>
 
-                                <span
-                                    className={`transaction-amount ${
-                                        isIncome ? "text-success" : "text-danger"
-                                    }`}
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "0.75rem",
+                                    }}
                                 >
-                                    {isIncome ? "+" : "-"}
-                                    {formatCurrency(displayAmount, currency)}
-                                </span>
+                                    <span
+                                        className={`transaction-amount ${
+                                            isIncome
+                                                ? "text-success"
+                                                : "text-danger"
+                                        }`}
+                                    >
+                                        {isIncome ? "+" : "-"}
+                                        {formatCurrency(displayAmount, currency)}
+                                    </span>
+                                    {(onEdit || onDelete) && (
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                gap: "0.35rem",
+                                            }}
+                                        >
+                                            {onEdit && (
+                                                <Button
+                                                    variant="secondary"
+                                                    onClick={() => onEdit(tx)}
+                                                >
+                                                    Edit
+                                                </Button>
+                                            )}
+                                            {onDelete && (
+                                                <Button
+                                                    variant="danger"
+                                                    loading={
+                                                        String(deletingId) ===
+                                                        String(id)
+                                                    }
+                                                    onClick={() => onDelete(id)}
+                                                >
+                                                    Delete
+                                                </Button>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
                             </li>
                         );
                     })}

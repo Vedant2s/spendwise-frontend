@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import axiosClient from "../../api/axiosClient";
 import { getAccounts } from "../../api/accountApi";
 import { createBudget } from "../../api/budgetApi";
-import { DEFAULT_PERIOD, PERIOD_OPTIONS } from "../../utils/constants";
+import { getCategories } from "../../api/categoryApi";
 import Input from "../common/Input";
 import Button from "../common/Button";
 import ErrorMessage from "../common/ErrorMessage";
@@ -31,7 +30,6 @@ const CreateBudgetForm = ({ onCreated }) => {
         categoryId: "",
         name: "",
         maxAllotedBudget: "",
-        period: DEFAULT_PERIOD,
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -45,7 +43,7 @@ const CreateBudgetForm = ({ onCreated }) => {
 
             const [accountsRes, categoriesRes] = await Promise.allSettled([
                 getAccounts(),
-                axiosClient.get("/categories"),
+                getCategories(),
             ]);
 
             if (!active) return;
@@ -69,7 +67,7 @@ const CreateBudgetForm = ({ onCreated }) => {
             setLoadingAccounts(false);
 
             if (categoriesRes.status === "fulfilled") {
-                const normalized = normalizeCategories(categoriesRes.value.data);
+                const normalized = normalizeCategories(categoriesRes.value);
                 setCategories(normalized);
 
                 if (normalized.length > 0) {
@@ -119,7 +117,6 @@ const CreateBudgetForm = ({ onCreated }) => {
             categoryId,
             name: formData.name.trim(),
             maxAllotedBudget,
-            period: formData.period,
         };
 
         try {
@@ -139,7 +136,6 @@ const CreateBudgetForm = ({ onCreated }) => {
                 ...prev,
                 name: "",
                 maxAllotedBudget: "",
-                period: DEFAULT_PERIOD,
             }));
         } catch (err) {
             setError(
@@ -247,25 +243,6 @@ const CreateBudgetForm = ({ onCreated }) => {
                     onChange={handleChange}
                     required
                 />
-
-                <div className="form-field">
-                    <label htmlFor="budget-period" className="form-label">
-                        Period
-                    </label>
-                    <select
-                        id="budget-period"
-                        name="period"
-                        className="form-input"
-                        value={formData.period}
-                        onChange={handleChange}
-                    >
-                        {PERIOD_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                                {opt.label} ({opt.value})
-                            </option>
-                        ))}
-                    </select>
-                </div>
 
                 <Button
                     type="submit"

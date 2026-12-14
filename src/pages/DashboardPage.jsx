@@ -124,6 +124,7 @@ const DashboardPage = () => {
                 <TotalBalanceCard
                     data={actualBalance}
                     loading={periodLoading}
+                    currency={preferredCurrency}
                 />
                 <CashFlowCard data={cashFlow} loading={periodLoading} />
             </div>

@@ -4,8 +4,11 @@ import { ROUTES } from "../../utils/constants";
 const NAV_ITEMS = [
     { label: "Dashboard", to: ROUTES.DASHBOARD },
     { label: "Accounts", to: ROUTES.ACCOUNTS },
+    { label: "Transactions", to: ROUTES.TRANSACTIONS },
     { label: "Budgets", to: ROUTES.BUDGETS },
     { label: "Goals", to: ROUTES.GOALS },
+    { label: "Categories", to: ROUTES.CATEGORIES },
+    { label: "Subcategory Budgets", to: ROUTES.SUBCATEGORY_BUDGETS },
     { label: "Settings", to: ROUTES.SETTINGS },
 ];
 

@@ -2,23 +2,14 @@ import Loader from "../common/Loader";
 import { formatCurrency } from "../../utils/currency";
 
 const normalizeCurrencyList = (data) => {
-    if (!data) return [];
+    if (!Array.isArray(data)) return [];
 
-    if (Array.isArray(data)) {
-        return data.map((item) => ({
-            currency: item.currency || item.currencyCode || item.code || "USD",
-            balance: item.balance ?? item.amount ?? item.totalBalance ?? 0,
-        }));
-    }
-
-    if (typeof data === "object") {
-        return Object.entries(data).map(([currency, balance]) => ({
-            currency,
-            balance,
-        }));
-    }
-
-    return [];
+    return data.map((item, index) => ({
+        id: item.currencyId ?? item.id ?? index,
+        currency: item.currencyCode ?? item.code ?? "USD",
+        symbol: item.symbol ?? "",
+        balance: Number(item.value ?? 0),
+    }));
 };
 
 const CurrencyBalanceCard = ({ data, loading }) => {
@@ -35,8 +26,11 @@ const CurrencyBalanceCard = ({ data, loading }) => {
             ) : (
                 <ul className="balance-list">
                     {items.map((item) => (
-                        <li key={item.currency} className="balance-list-item">
-                            <span className="balance-list-name">{item.currency}</span>
+                        <li key={item.id} className="balance-list-item">
+                            <span className="balance-list-name">
+                                {item.currency}
+                                {item.symbol ? ` (${item.symbol})` : ""}
+                            </span>
                             <span className="balance-list-amount">
                                 {formatCurrency(item.balance, item.currency)}
                             </span>

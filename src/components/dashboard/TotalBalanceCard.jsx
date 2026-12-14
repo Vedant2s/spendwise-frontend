@@ -1,13 +1,14 @@
 import Loader from "../common/Loader";
 import { formatCurrency } from "../../utils/currency";
 
-const TotalBalanceCard = ({ data, loading }) => {
-    const amount =
-        typeof data === "number"
-            ? data
-            : data?.actualBalance ?? data?.totalBalance ?? data?.balance ?? data?.amount;
-
-    const currency = data?.currency || data?.currencyCode || "USD";
+const TotalBalanceCard = ({ data, loading, currency = "USD" }) => {
+    const amount = Number(data?.currentBalance);
+    const change = Number(data?.percentChangeInBalance);
+    const hasAmount = Number.isFinite(amount);
+    const hasChange = Number.isFinite(change);
+    const changeLabel = hasChange
+        ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`
+        : "—";
 
     return (
         <div className="card">
@@ -15,13 +16,27 @@ const TotalBalanceCard = ({ data, loading }) => {
 
             {loading ? (
                 <Loader text="" />
+            ) : !data ? (
+                <div className="empty-state">
+                    No balance data for this period.
+                </div>
             ) : (
                 <>
                     <div className="big-balance">
-                        {formatCurrency(amount ?? 0, currency)}
+                        {formatCurrency(hasAmount ? amount : null, currency)}
                     </div>
                     <p className="balance-meta">
-                        Net balance for the selected period ({currency})
+                        Change from previous period:
+                        <span
+                            className={
+                                hasChange && change < 0
+                                    ? "text-danger"
+                                    : "text-success"
+                            }
+                        >
+                            {" "}
+                            {changeLabel}
+                        </span>
                     </p>
                 </>
             )}

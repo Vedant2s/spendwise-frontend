@@ -1,13 +1,39 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CreateBudgetForm from "../components/budgets/CreateBudgetForm";
+import { getBudgets } from "../api/budgetApi";
+import ErrorMessage from "../components/common/ErrorMessage";
+import Loader from "../components/common/Loader";
 import { formatCurrency } from "../utils/currency";
 
 const BudgetPage = () => {
     const [budgets, setBudgets] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-    const handleBudgetCreated = (newBudget) => {
-        setBudgets((prev) => [newBudget, ...prev]);
-    };
+    const fetchBudgets = useCallback(async () => {
+        setLoading(true);
+        setError("");
+        try {
+            const data = await getBudgets();
+            setBudgets(
+                Array.isArray(data)
+                    ? data
+                    : Array.isArray(data?.budgets)
+                      ? data.budgets
+                      : []
+            );
+        } catch (err) {
+            setError(
+                err.response?.data?.message || "Failed to load budgets."
+            );
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        queueMicrotask(fetchBudgets);
+    }, [fetchBudgets]);
 
     return (
         <div>
@@ -18,12 +44,16 @@ const BudgetPage = () => {
             </div>
 
             <div className="two-col-layout">
-                <CreateBudgetForm onCreated={handleBudgetCreated} />
+                <CreateBudgetForm onCreated={fetchBudgets} />
 
                 <div className="card">
                     <div className="card-title">Budgets</div>
 
-                    {budgets.length === 0 ? (
+                    <ErrorMessage message={error} onRetry={fetchBudgets} />
+
+                    {loading ? (
+                        <Loader text="Loading budgets..." />
+                    ) : budgets.length === 0 ? (
                         <div className="empty-state">
                             Created budgets will appear here.
                         </div>
@@ -43,12 +73,9 @@ const BudgetPage = () => {
                                         </div>
                                         <div className="item-card-meta">
                                             {[
-                                                budget.accountName ||
-                                                    (budget.accountId && `Account #${budget.accountId}`),
                                                 budget.categoryName ||
                                                     budget.category ||
                                                     (budget.categoryId && `Category #${budget.categoryId}`),
-                                                budget.period,
                                             ]
                                                 .filter(Boolean)
                                                 .join(" • ")}
