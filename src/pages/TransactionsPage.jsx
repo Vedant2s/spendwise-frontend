@@ -21,6 +21,14 @@ const normalizeTransactions = (data) => {
     return [];
 };
 
+const normalizeAccounts = (data) => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.accounts)) return data.accounts;
+    if (Array.isArray(data?.records)) return data.records;
+    if (Array.isArray(data?.content)) return data.content;
+    return [];
+};
+
 const TransactionsPage = () => {
     const [transactions, setTransactions] = useState([]);
     const [accounts, setAccounts] = useState([]);
@@ -37,19 +45,45 @@ const TransactionsPage = () => {
         setError("");
 
         try {
-            const [transactionData, accountData, categoryData, subCategoryData] =
-                await Promise.all([
+            const [
+                transactionResult,
+                accountResult,
+                categoryResult,
+                subCategoryResult,
+            ] =
+                await Promise.allSettled([
                     getTransactions(),
                     getAccounts(),
                     getCategories(),
                     getSubCategories(),
                 ]);
-            setTransactions(normalizeTransactions(transactionData));
-            setAccounts(
-                Array.isArray(accountData) ? accountData : accountData?.accounts || []
-            );
-            setCategories(normalizeTransactions(categoryData));
-            setSubCategories(normalizeTransactions(subCategoryData));
+
+            if (transactionResult.status === "fulfilled") {
+                setTransactions(normalizeTransactions(transactionResult.value));
+            }
+            if (accountResult.status === "fulfilled") {
+                setAccounts(normalizeAccounts(accountResult.value));
+            }
+            if (categoryResult.status === "fulfilled") {
+                setCategories(normalizeTransactions(categoryResult.value));
+            }
+            if (subCategoryResult.status === "fulfilled") {
+                setSubCategories(normalizeTransactions(subCategoryResult.value));
+            }
+
+            const failedResult = [
+                transactionResult,
+                accountResult,
+                categoryResult,
+                subCategoryResult,
+            ].find((result) => result.status === "rejected");
+
+            if (failedResult) {
+                setError(
+                    failedResult.reason?.response?.data?.message ||
+                        "Failed to load transactions."
+                );
+            }
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -123,6 +157,7 @@ const TransactionsPage = () => {
                 onEdit={openEditForm}
                 onDelete={handleDelete}
                 deletingId={deletingId}
+                accounts={accounts}
             />
 
             <TransactionForm

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAccounts } from "../../api/accountApi";
-import { createBudget } from "../../api/budgetApi";
+import { createBudget, updateBudget } from "../../api/budgetApi";
 import { getCategories } from "../../api/categoryApi";
 import Input from "../common/Input";
 import Button from "../common/Button";
@@ -21,15 +21,27 @@ const normalizeCategories = (data) => {
         .filter(Boolean);
 };
 
-const CreateBudgetForm = ({ onCreated }) => {
+const CreateBudgetForm = ({ onCreated, budget, onSaved }) => {
     const [accounts, setAccounts] = useState([]);
     const [loadingAccounts, setLoadingAccounts] = useState(true);
     const [categories, setCategories] = useState([]);
     const [formData, setFormData] = useState({
-        accountId: "",
-        categoryId: "",
-        name: "",
-        maxAllotedBudget: "",
+        accountId: String(
+            budget?.accountId ?? budget?.account?.id ?? budget?.account?.accountId ?? ""
+        ),
+        categoryId: String(
+            budget?.categoryId ??
+                budget?.category?.categoryId ??
+                budget?.category?.id ??
+                ""
+        ),
+        name: budget?.name ?? "",
+        maxAllotedBudget: String(
+            budget?.maxAllotedBudget ??
+                budget?.amount ??
+                budget?.limitAmount ??
+                ""
+        ),
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -120,23 +132,36 @@ const CreateBudgetForm = ({ onCreated }) => {
         };
 
         try {
-            const response = await createBudget(payload);
             const selectedAccount = accounts.find((acc) => acc.id === accountId);
             const selectedCategory = categories.find((cat) => cat.id === categoryId);
 
-            setSuccess("Budget created successfully.");
-            onCreated?.({
-                ...payload,
-                ...(response && typeof response === "object" ? response : {}),
-                accountName: selectedAccount?.name,
-                categoryName: selectedCategory?.name,
-            });
+            if (budget) {
+                const budgetId =
+                    budget.categoryBudgetId ?? budget.budgetId ?? budget.id;
+                const response = await updateBudget(budgetId, payload);
+                setSuccess("Budget updated successfully.");
+                onSaved?.({
+                    ...payload,
+                    ...(response && typeof response === "object" ? response : {}),
+                    accountName: selectedAccount?.name,
+                    categoryName: selectedCategory?.name,
+                });
+            } else {
+                const response = await createBudget(payload);
+                setSuccess("Budget created successfully.");
+                onCreated?.({
+                    ...payload,
+                    ...(response && typeof response === "object" ? response : {}),
+                    accountName: selectedAccount?.name,
+                    categoryName: selectedCategory?.name,
+                });
 
-            setFormData((prev) => ({
-                ...prev,
-                name: "",
-                maxAllotedBudget: "",
-            }));
+                setFormData((prev) => ({
+                    ...prev,
+                    name: "",
+                    maxAllotedBudget: "",
+                }));
+            }
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -150,7 +175,9 @@ const CreateBudgetForm = ({ onCreated }) => {
 
     return (
         <div className="card">
-            <div className="card-title">Create Budget</div>
+            <div className="card-title">
+                {budget ? "Update Budget" : "Create Budget"}
+            </div>
 
             <form onSubmit={handleSubmit}>
                 <ErrorMessage message={error} />
@@ -249,7 +276,7 @@ const CreateBudgetForm = ({ onCreated }) => {
                     loading={loading}
                     disabled={loadingAccounts || accounts.length === 0}
                 >
-                    Create Budget
+                    {budget ? "Update Budget" : "Create Budget"}
                 </Button>
             </form>
         </div>

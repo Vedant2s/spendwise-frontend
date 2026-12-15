@@ -327,6 +327,7 @@ const AccountDetailsPage = () => {
           transactions={transactions}
           loading={loading}
           fallbackCurrency={currency}
+          accounts={account ? [account] : []}
         />
       </div>
     </div>

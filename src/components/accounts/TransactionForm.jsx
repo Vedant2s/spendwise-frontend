@@ -41,6 +41,25 @@ const TransactionForm = ({
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+
+        const selectedAccount = accounts.find(
+            (account) =>
+                String(account.id ?? account.accountId ?? "") ===
+                String(formData.accountId)
+        );
+        const rawCurrencyId = selectedAccount?.currencyId;
+        const currencyId = Number(rawCurrencyId);
+
+        if (
+            rawCurrencyId === undefined ||
+            rawCurrencyId === null ||
+            rawCurrencyId === "" ||
+            !Number.isFinite(currencyId)
+        ) {
+            setError("The selected account does not have a valid currency.");
+            return;
+        }
+
         setLoading(true);
         setError("");
 
@@ -49,6 +68,7 @@ const TransactionForm = ({
             timestamp: formData.timestamp,
             amount: Number(formData.amount),
             accountId: Number(formData.accountId),
+            currencyId,
             categoryId: formData.categoryId
                 ? Number(formData.categoryId)
                 : null,

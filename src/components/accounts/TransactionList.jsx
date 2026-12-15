@@ -11,6 +11,7 @@ const TransactionList = ({
     onEdit,
     onDelete,
     deletingId,
+    accounts = [],
 }) => {
     const list = Array.isArray(transactions)
         ? transactions
@@ -30,13 +31,34 @@ const TransactionList = ({
                 <ul className="transaction-list">
                     {list.map((tx, index) => {
                         const id = tx.id ?? tx.transactionId ?? index;
+                        const category =
+                            tx.category ||
+                            tx.categoryName ||
+                            "";
+                        const subCategory =
+                            tx.subCategory ||
+                            tx.subCategoryName ||
+                            "";
+                        const transactionType =
+                            tx.transactionType ?? tx.type ?? "";
+                        const accountId = tx.accountId;
+                        const account = accounts.find(
+                            (item) =>
+                                String(item.id ?? item.accountId ?? "") ===
+                                String(accountId)
+                        );
+                        const accountName =
+                            account?.name ||
+                            account?.accountName ||
+                            "";
                         const title =
                             tx.description ||
                             tx.title ||
                             tx.note ||
-                            tx.category ||
-                            "Transaction";
-                        const category = tx.category || tx.categoryName || "";
+                            category ||
+                            subCategory ||
+                            transactionType ||
+                            "Untitled transaction";
                         const date = formatDate(
                             tx.timestamp ??
                                 tx.date ??
@@ -49,11 +71,9 @@ const TransactionList = ({
                             tx.currCode ||
                             fallbackCurrency;
                         const rawAmount = Number(tx.amount ?? 0);
-                        const transactionType =
-                            tx.transactionType ?? tx.type ?? "";
                         const isIncome =
-                            transactionType.toUpperCase() === "INCOME" ||
-                            transactionType.toUpperCase() === "CREDIT";
+                            String(transactionType).toUpperCase() === "INCOME" ||
+                            String(transactionType).toUpperCase() === "CREDIT";
                         const displayAmount = Math.abs(rawAmount);
 
                         return (
@@ -63,7 +83,18 @@ const TransactionList = ({
                                         {title}
                                     </span>
                                     <span className="transaction-meta">
-                                        {[category, date]
+                                        {[
+                                            category && category !== title
+                                                ? category
+                                                : "",
+                                            subCategory &&
+                                            subCategory !== title
+                                                ? subCategory
+                                                : "",
+                                            transactionType,
+                                            accountName,
+                                            date,
+                                        ]
                                             .filter(Boolean)
                                             .join(" • ")}
                                     </span>

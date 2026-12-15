@@ -2,14 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import CreateGoalForm from "../components/goals/CreateGoalForm";
 import Loader from "../components/common/Loader";
 import ErrorMessage from "../components/common/ErrorMessage";
+import Button from "../components/common/Button";
+import Modal from "../components/common/Modal";
 import { formatCurrency } from "../utils/currency";
 import { formatDate } from "../utils/date";
-import { getGoals } from "../api/goalApi";
+import { deleteGoal, getGoals } from "../api/goalApi";
 
 const GoalsPage = () => {
     const [goals, setGoals] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [editingGoal, setEditingGoal] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
 
     const fetchGoals = useCallback(async () => {
         try {
@@ -41,6 +45,31 @@ const GoalsPage = () => {
 
     const handleGoalCreated = () => {
         fetchGoals();
+    };
+
+    const handleGoalSaved = () => {
+        setEditingGoal(null);
+        fetchGoals();
+    };
+
+    const handleDelete = async (goal) => {
+        const goalId = goal.goalId ?? goal.id;
+        if (!window.confirm("Delete this goal?")) return;
+
+        setDeletingId(goalId);
+        setError("");
+        try {
+            await deleteGoal(goalId);
+            await fetchGoals();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                    err.response?.data?.error ||
+                    "Failed to delete goal."
+            );
+        } finally {
+            setDeletingId(null);
+        }
     };
 
     return (
@@ -78,7 +107,7 @@ const GoalsPage = () => {
 
                                 return (
                                     <div
-                                        key={goal.id ?? index}
+                                        key={goal.goalId ?? goal.id ?? index}
                                         className="item-card-row"
                                         style={{
                                             flexDirection: "column",
@@ -97,9 +126,16 @@ const GoalsPage = () => {
                                                 <div className="item-card-title">
                                                     {goal.name || "Savings Goal"}
                                                 </div>
-                                                {(goal.desired_date || goal.targetDate) && (
+                                                {(goal.desiredDate ||
+                                                    goal.desired_date ||
+                                                    goal.targetDate) && (
                                                     <div className="item-card-meta">
-                                                        Desired date: {formatDate(goal.desired_date || goal.targetDate)}
+                                                        Desired date:{" "}
+                                                        {formatDate(
+                                                            goal.desiredDate ||
+                                                                goal.desired_date ||
+                                                                goal.targetDate
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
@@ -116,6 +152,25 @@ const GoalsPage = () => {
                                                 style={{ width: `${percent}%` }}
                                             />
                                         </div>
+
+                                        <div className="modal-actions">
+                                            <Button
+                                                variant="secondary"
+                                                onClick={() => setEditingGoal(goal)}
+                                            >
+                                                Update
+                                            </Button>
+                                            <Button
+                                                variant="danger"
+                                                loading={
+                                                    deletingId ===
+                                                    (goal.goalId ?? goal.id)
+                                                }
+                                                onClick={() => handleDelete(goal)}
+                                            >
+                                                Delete
+                                            </Button>
+                                        </div>
                                     </div>
                                 );
                             })}
@@ -123,6 +178,20 @@ const GoalsPage = () => {
                     )}
                 </div>
             </div>
+
+            <Modal
+                isOpen={Boolean(editingGoal)}
+                onClose={() => setEditingGoal(null)}
+                title="Update Savings Goal"
+            >
+                {editingGoal && (
+                    <CreateGoalForm
+                        key={editingGoal.goalId ?? editingGoal.id}
+                        goal={editingGoal}
+                        onSaved={handleGoalSaved}
+                    />
+                )}
+            </Modal>
         </div>
     );
 };

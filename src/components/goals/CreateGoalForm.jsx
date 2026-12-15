@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { createGoal } from "../../api/goalApi";
+import { createGoal, updateGoal } from "../../api/goalApi";
 import Input from "../common/Input";
 import Button from "../common/Button";
 import ErrorMessage from "../common/ErrorMessage";
 
-const CreateGoalForm = ({ onCreated }) => {
+const CreateGoalForm = ({ onCreated, goal, onSaved }) => {
     const [formData, setFormData] = useState({
-        name: "",
-        targetAmount: "",
-        currentAmount: "",
-        desired_date: "",
+        name: goal?.name ?? "",
+        targetAmount: String(goal?.targetAmount ?? ""),
+        currentAmount: String(goal?.currentAmount ?? ""),
+        desired_date: goal?.desiredDate ?? goal?.desired_date ?? "",
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -32,25 +32,45 @@ const CreateGoalForm = ({ onCreated }) => {
             targetAmount: Number(formData.targetAmount),
             currentAmount:
                 formData.currentAmount === "" ? 0 : Number(formData.currentAmount),
-            desired_date: formData.desired_date || null,
         };
 
         try {
-            const response = await createGoal(payload);
-            setSuccess("Goal created successfully.");
-            onCreated?.(response && typeof response === "object" ? response : payload);
+            if (goal) {
+                const goalId = goal.goalId ?? goal.id;
+                const response = await updateGoal(goalId, {
+                    ...payload,
+                    desiredDate: formData.desired_date || null,
+                });
+                setSuccess("Goal updated successfully.");
+                onSaved?.(
+                    response && typeof response === "object"
+                        ? response
+                        : { ...payload, desiredDate: formData.desired_date || null }
+                );
+            } else {
+                const response = await createGoal({
+                    ...payload,
+                    desired_date: formData.desired_date || null,
+                });
+                setSuccess("Goal created successfully.");
+                onCreated?.(
+                    response && typeof response === "object"
+                        ? response
+                        : payload
+                );
 
-            setFormData({
-                name: "",
-                targetAmount: "",
-                currentAmount: "",
-                desired_date: "",
-            });
+                setFormData({
+                    name: "",
+                    targetAmount: "",
+                    currentAmount: "",
+                    desired_date: "",
+                });
+            }
         } catch (err) {
             setError(
                 err.response?.data?.message ||
                     err.response?.data?.error ||
-                    "Failed to create goal."
+                    (goal ? "Failed to update goal." : "Failed to create goal.")
             );
         } finally {
             setLoading(false);
@@ -59,7 +79,9 @@ const CreateGoalForm = ({ onCreated }) => {
 
     return (
         <div className="card">
-            <div className="card-title">Create Savings Goal</div>
+            <div className="card-title">
+                {goal ? "Update Savings Goal" : "Create Savings Goal"}
+            </div>
 
             <form onSubmit={handleSubmit}>
                 <ErrorMessage message={error} />
@@ -112,7 +134,7 @@ const CreateGoalForm = ({ onCreated }) => {
                 />
 
                 <Button type="submit" loading={loading}>
-                    Create Goal
+                    {goal ? "Update Goal" : "Create Goal"}
                 </Button>
             </form>
         </div>

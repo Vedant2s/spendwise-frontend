@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getAccounts } from "../api/accountApi";
+import { deleteAccount, getAccounts } from "../api/accountApi";
 import Button from "../components/common/Button";
 import Loader from "../components/common/Loader";
 import ErrorMessage from "../components/common/ErrorMessage";
@@ -11,6 +11,8 @@ const AccountsPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingAccount, setEditingAccount] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
 
     const fetchAccounts = useCallback(async () => {
         setLoading(true);
@@ -30,8 +32,33 @@ const AccountsPage = () => {
     }, []);
 
     useEffect(() => {
-        fetchAccounts();
+        queueMicrotask(fetchAccounts);
     }, [fetchAccounts]);
+
+    const openCreateModal = () => {
+        setEditingAccount(null);
+        setIsModalOpen(true);
+    };
+
+    const handleDelete = async (account) => {
+        const accountId = account.id ?? account.accountId;
+        if (!window.confirm("Delete this account?")) return;
+
+        setDeletingId(accountId);
+        setError("");
+        try {
+            await deleteAccount(accountId);
+            await fetchAccounts();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                    err.response?.data?.error ||
+                    "Failed to delete account."
+            );
+        } finally {
+            setDeletingId(null);
+        }
+    };
 
     return (
         <div>
@@ -40,7 +67,7 @@ const AccountsPage = () => {
                     Manage your wallets and bank accounts
                 </p>
 
-                <Button onClick={() => setIsModalOpen(true)}>
+                <Button onClick={openCreateModal}>
                     + New Account
                 </Button>
             </div>
@@ -54,7 +81,7 @@ const AccountsPage = () => {
                     <p style={{ marginBottom: "1rem" }}>
                         You don&apos;t have any accounts yet.
                     </p>
-                    <Button onClick={() => setIsModalOpen(true)}>
+                    <Button onClick={openCreateModal}>
                         Create your first account
                     </Button>
                 </div>
@@ -64,15 +91,29 @@ const AccountsPage = () => {
                         <AccountCard
                             key={account.id ?? account.accountId ?? index}
                             account={account}
+                            onEdit={(selectedAccount) => {
+                                setEditingAccount(selectedAccount);
+                                setIsModalOpen(true);
+                            }}
+                            onDelete={handleDelete}
+                            deleting={
+                                deletingId ===
+                                (account.id ?? account.accountId)
+                            }
                         />
                     ))}
                 </div>
             )}
 
             <CreateAccountModal
+                key={editingAccount?.id ?? editingAccount?.accountId ?? "new"}
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                onClose={() => {
+                    setIsModalOpen(false);
+                    setEditingAccount(null);
+                }}
                 onCreated={fetchAccounts}
+                account={editingAccount}
             />
         </div>
     );

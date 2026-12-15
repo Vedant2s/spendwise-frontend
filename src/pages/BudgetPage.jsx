@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import CreateBudgetForm from "../components/budgets/CreateBudgetForm";
-import { getBudgets } from "../api/budgetApi";
+import { deleteBudget, getBudgets } from "../api/budgetApi";
 import ErrorMessage from "../components/common/ErrorMessage";
 import Loader from "../components/common/Loader";
+import Button from "../components/common/Button";
+import Modal from "../components/common/Modal";
 import { formatCurrency } from "../utils/currency";
 
 const BudgetPage = () => {
     const [budgets, setBudgets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [editingBudget, setEditingBudget] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
 
     const fetchBudgets = useCallback(async () => {
         setLoading(true);
@@ -34,6 +38,32 @@ const BudgetPage = () => {
     useEffect(() => {
         queueMicrotask(fetchBudgets);
     }, [fetchBudgets]);
+
+    const handleBudgetSaved = () => {
+        setEditingBudget(null);
+        fetchBudgets();
+    };
+
+    const handleDelete = async (budget) => {
+        const budgetId =
+            budget.categoryBudgetId ?? budget.budgetId ?? budget.id;
+        if (!window.confirm("Delete this budget?")) return;
+
+        setDeletingId(budgetId);
+        setError("");
+        try {
+            await deleteBudget(budgetId);
+            await fetchBudgets();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                    err.response?.data?.error ||
+                    "Failed to delete budget."
+            );
+        } finally {
+            setDeletingId(null);
+        }
+    };
 
     return (
         <div>
@@ -61,7 +91,12 @@ const BudgetPage = () => {
                         <div className="item-card-list">
                             {budgets.map((budget, index) => (
                                 <div
-                                    key={budget.id ?? budget.budgetId ?? index}
+                                    key={
+                                        budget.categoryBudgetId ??
+                                        budget.budgetId ??
+                                        budget.id ??
+                                        index
+                                    }
                                     className="item-card-row"
                                 >
                                     <div>
@@ -91,12 +126,51 @@ const BudgetPage = () => {
                                             budget.currency || "USD"
                                         )}
                                     </strong>
+
+                                    <div className="modal-actions">
+                                        <Button
+                                            variant="secondary"
+                                            onClick={() => setEditingBudget(budget)}
+                                        >
+                                            Update
+                                        </Button>
+                                        <Button
+                                            variant="danger"
+                                            loading={
+                                                deletingId ===
+                                                (budget.categoryBudgetId ??
+                                                    budget.budgetId ??
+                                                    budget.id)
+                                            }
+                                            onClick={() => handleDelete(budget)}
+                                        >
+                                            Delete
+                                        </Button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
             </div>
+
+            <Modal
+                isOpen={Boolean(editingBudget)}
+                onClose={() => setEditingBudget(null)}
+                title="Update Budget"
+            >
+                {editingBudget && (
+                    <CreateBudgetForm
+                        key={
+                            editingBudget.categoryBudgetId ??
+                            editingBudget.budgetId ??
+                            editingBudget.id
+                        }
+                        budget={editingBudget}
+                        onSaved={handleBudgetSaved}
+                    />
+                )}
+            </Modal>
         </div>
     );
 };

@@ -173,7 +173,7 @@
 
 // export default CreateAccountModal;
 import { useEffect, useState } from "react";
-import { createAccount } from "../../api/accountApi";
+import { createAccount, updateAccount } from "../../api/accountApi";
 import { getAvailableCurrencies } from "../../api/currencyApi";
 import Modal from "../common/Modal";
 import Input from "../common/Input";
@@ -188,8 +188,18 @@ const INITIAL_FORM_DATA = {
   currencyId: "",
 };
 
-const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
-  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
+const CreateAccountModal = ({ isOpen, onClose, onCreated, account }) => {
+  const [formData, setFormData] = useState({
+    name: account?.name ?? "",
+    type: account?.type ?? account?.accountType ?? "CASH",
+    accountNumber: account?.accountNumber ?? "",
+    initialBalance: String(
+      account?.initialBalance ?? account?.balance ?? ""
+    ),
+    currencyId: String(
+      account?.currencyId ?? account?.currency?.currencyId ?? ""
+    ),
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [currencies, setCurrencies] = useState([]);
@@ -234,23 +244,28 @@ const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
     setError("");
 
     try {
-      const createdAccount = await createAccount({
+      const payload = {
         name: formData.name.trim(),
         type: formData.type,
         accountNumber: formData.accountNumber.trim(),
         initialBalance:
           formData.initialBalance === "" ? 0 : Number(formData.initialBalance),
         currencyId: Number(formData.currencyId),
-      });
+      };
+      const savedAccount = account
+        ? await updateAccount(account.id ?? account.accountId, payload)
+        : await createAccount(payload);
 
       setFormData(INITIAL_FORM_DATA);
-      onCreated?.(createdAccount);
+      onCreated?.(savedAccount);
       onClose();
     } catch (err) {
       setError(
         err.response?.data?.message ||
           err.response?.data?.error ||
-          "Failed to create account."
+          (account
+            ? "Failed to update account."
+            : "Failed to create account.")
       );
     } finally {
       setLoading(false);
@@ -258,7 +273,11 @@ const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Create Account">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={account ? "Update Account" : "Create Account"}
+    >
       <form onSubmit={handleSubmit}>
         <ErrorMessage message={error} />
 
@@ -341,7 +360,7 @@ const CreateAccountModal = ({ isOpen, onClose, onCreated }) => {
             Cancel
           </Button>
           <Button type="submit" loading={loading}>
-            Create Account
+            {account ? "Update Account" : "Create Account"}
           </Button>
         </div>
       </form>
