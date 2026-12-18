@@ -7,6 +7,7 @@ import {
     getCurrencyBalances,
     getSpendingStructure,
 } from "../api/dashboardApi";
+import { getCurrencyPreference } from "../api/userApi";
 import usePeriod from "../hooks/usePeriod";
 import PeriodSelector from "../components/common/PeriodSelector";
 import ErrorMessage from "../components/common/ErrorMessage";
@@ -30,19 +31,31 @@ const DashboardPage = () => {
     const [cashFlow, setCashFlow] = useState(null);
     const [balanceTrend, setBalanceTrend] = useState(null);
     const [spendingStructure, setSpendingStructure] = useState(null);
+    const [preferredCurrency, setPreferredCurrency] = useState("USD");
 
     const fetchStaticData = useCallback(async () => {
         setStaticLoading(true);
-        const [currencyRes, accountRes] = await Promise.allSettled([
-            getCurrencyBalances(),
-            getAccountBalances(),
-        ]);
+        const [currencyRes, accountRes, preferenceRes] =
+            await Promise.allSettled([
+                getCurrencyBalances(),
+                getAccountBalances(),
+                getCurrencyPreference(),
+            ]);
 
         if (currencyRes.status === "fulfilled") {
             setCurrencyBalances(currencyRes.value);
         }
         if (accountRes.status === "fulfilled") {
             setAccountBalances(accountRes.value);
+        }
+        if (preferenceRes.status === "fulfilled") {
+            setPreferredCurrency(
+                preferenceRes.value?.currencyCode ||
+                    preferenceRes.value?.currency?.currencyCode ||
+                    "USD"
+            );
+        } else {
+            setPreferredCurrency("USD");
         }
 
         if (
@@ -96,12 +109,6 @@ const DashboardPage = () => {
         fetchPeriodData();
     }, [fetchPeriodData]);
 
-    const preferredCurrency =
-        actualBalance?.currency ||
-        actualBalance?.currencyCode ||
-        cashFlow?.currency ||
-        "USD";
-
     return (
         <div className="dashboard-page">
             <div className="dashboard-header">
@@ -123,21 +130,25 @@ const DashboardPage = () => {
             <div className="dashboard-grid-top">
                 <TotalBalanceCard
                     data={actualBalance}
-                    loading={periodLoading}
+                    loading={periodLoading || staticLoading}
                     currency={preferredCurrency}
                 />
-                <CashFlowCard data={cashFlow} loading={periodLoading} />
+                <CashFlowCard
+                    data={cashFlow}
+                    loading={periodLoading || staticLoading}
+                    currency={preferredCurrency}
+                />
             </div>
 
             <div className="dashboard-grid-charts">
                 <BalanceTrendChart
                     data={balanceTrend}
-                    loading={periodLoading}
+                    loading={periodLoading || staticLoading}
                     currency={preferredCurrency}
                 />
                 <SpendingStructureChart
                     data={spendingStructure}
-                    loading={periodLoading}
+                    loading={periodLoading || staticLoading}
                     currency={preferredCurrency}
                 />
             </div>

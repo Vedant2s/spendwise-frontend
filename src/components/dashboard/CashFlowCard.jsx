@@ -1,15 +1,13 @@
 import Loader from "../common/Loader";
 import { formatCurrency } from "../../utils/currency";
 
-const CashFlowCard = ({ data, loading }) => {
+const CashFlowCard = ({ data, loading, currency = "USD" }) => {
     const income = Number(data?.income ?? data?.totalIncome ?? 0);
     const expense = Math.abs(
         Number(data?.expense ?? data?.expenses ?? data?.totalExpense ?? 0)
     );
     const net =
         data?.netCashFlow ?? data?.net ?? data?.balance ?? income - expense;
-    const currency = data?.currency || data?.currencyCode || "USD";
-
     const totalVolume = income + expense;
     const incomePercent = totalVolume > 0 ? (income / totalVolume) * 100 : 50;
 
