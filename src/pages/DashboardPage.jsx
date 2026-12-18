@@ -7,7 +7,10 @@ import {
     getCurrencyBalances,
     getSpendingStructure,
 } from "../api/dashboardApi";
-import { getCurrencyPreference } from "../api/userApi";
+import {
+    getCurrencyPreference,
+    getPreferredCurrencyCode,
+} from "../api/userApi";
 import usePeriod from "../hooks/usePeriod";
 import PeriodSelector from "../components/common/PeriodSelector";
 import ErrorMessage from "../components/common/ErrorMessage";
@@ -50,9 +53,7 @@ const DashboardPage = () => {
         }
         if (preferenceRes.status === "fulfilled") {
             setPreferredCurrency(
-                preferenceRes.value?.currencyCode ||
-                    preferenceRes.value?.currency?.currencyCode ||
-                    "USD"
+                getPreferredCurrencyCode(preferenceRes.value)
             );
         } else {
             setPreferredCurrency("USD");
